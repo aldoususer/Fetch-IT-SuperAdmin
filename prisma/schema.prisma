@@ -140,6 +140,7 @@ model User {
   riderApplication RiderApplication?
   riderApprovals   RiderServiceApproval[]
   feeRemittances   RiderFeeRemittance[]
+  riderFeeTestCheckouts RiderFeeXenditTestCheckout[]
   bookingEvents    BookingEvent[]
   supportMessages  SupportMessage[]
   adminAudits      AdminAudit[]
@@ -341,6 +342,8 @@ model Booking {
   surgeMultiplier     Decimal       @default(1.0) @db.Decimal(5, 3)
   totalFare           Decimal       @db.Decimal(12, 2)
   fareBreakdown       Json?
+  rewardDiscount      Decimal       @default(0) @db.Decimal(12, 2)
+  rewardStamps        Int?
   currency            String        @default("PHP")
   status              BookingStatus @default(PENDING)
   matchedAt           DateTime?
@@ -729,6 +732,22 @@ model AutoDispatch {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([phase, nextAt, workerUntil])
+}
+
+// Sandbox sessions are isolated from the real remittance ledger.
+model RiderFeeXenditTestCheckout {
+  id                String   @id
+  riderId           String
+  amountCents       Int
+  providerSessionId String   @unique
+  providerPaymentId String?  @unique
+  status            String
+  createdAt         DateTime @default(now())
+  expiresAt         DateTime
+  paidAt            DateTime?
+  rider             User     @relation(fields: [riderId], references: [id], onDelete: Restrict)
+
+  @@index([riderId, createdAt, id])
 }
 
 model RiderFeeRemittance {

@@ -2,11 +2,12 @@ import Link from "next/link";
 import { RecordAction } from "./record-action";
 import { RiderRemittanceForm } from "./rider-remittance-form";
 import type { RiderCashActivityData } from "@/lib/rider-cash-fees";
+import type { RiderFeeTestActivity } from "@/lib/rider-fee-xendit-ledger";
 
 const pesos = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
 const time = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
 
-export function RiderFeeLedger({ id, name, fees, page }: { id: string; name: string; fees: RiderCashActivityData; page: number }) {
+export function RiderFeeLedger({ id, name, fees, page, test }: { id: string; name: string; fees: RiderCashActivityData; page: number; test: RiderFeeTestActivity }) {
   const url = "/api/rider-fees?riderId=" + encodeURIComponent(id);
   const historyPage = (value: number) => `/dashboard/riders/${encodeURIComponent(id)}?remittancePage=${value}#rider-fees`;
   return <section className="card conversation" style={{ marginBottom: 20 }} aria-labelledby="rider-fees">
@@ -19,6 +20,16 @@ export function RiderFeeLedger({ id, name, fees, page }: { id: string; name: str
     </dl>
     {fees.faresNeedingReview > 0 && <p className="warning-message">{fees.faresNeedingReview} cash booking(s) need payment or fare review before their fees can be included.</p>}
     <RiderRemittanceForm url={url} outstanding={fees.outstanding}/>
+    {(test.pendingCents !== null || test.latestPayment) && <section className="card conversation" aria-labelledby="test-rider-fees">
+      <h3 id="test-rider-fees">Xendit Test Mode</h3>
+      <p className="muted small">Test payments update the test balance only. No money moves.</p>
+      <dl className="change-list">
+        <div><dt>Test payments</dt><dd>{pesos.format(test.paidCents / 100)}</dd></div>
+        <div><dt>Test balance due</dt><dd>{pesos.format(test.outstandingCents / 100)}</dd></div>
+      </dl>
+      {test.pendingCents !== null && <p className="muted small">Pending test checkout {pesos.format(test.pendingCents / 100)}</p>}
+      {test.latestPayment && <p className="muted small">Latest Xendit test reference {test.latestPayment.reference}</p>}
+    </section>}
     <details open={page > 1 || undefined}>
       <summary>Remittance history</summary>
       {fees.history.length === 0 ? <p className="muted small">No remittances recorded.</p> : <>
