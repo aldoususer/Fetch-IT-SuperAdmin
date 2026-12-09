@@ -4,6 +4,8 @@ import { OwnerError, ownerRoute } from "@/lib/owner-http";
 import { amountInCents } from "@/lib/payment-policy";
 import { readCashFeeTotals } from "@/lib/rider-cash-fees";
 
+import { pauseBeforeRiderFeeCredit } from "@/lib/rider-fee-offer-pause";
+
 function riderIdFrom(req: Request) {
   const id = new URL(req.url).searchParams.get("riderId");
   if (!id || id.length > 100) throw new OwnerError("Choose a rider.");
@@ -35,6 +37,7 @@ export const POST = ownerRoute(async (req, owner) => {
     const outstanding = feeCents - Math.round(Number(ledger._sum.amount ?? 0) * 100);
     if (cents > outstanding) throw new OwnerError("The amount exceeds the outstanding fees. Refresh and check the balance.", 409);
 
+    await pauseBeforeRiderFeeCredit(tx, riderId, "actual");
     const row = await tx.riderFeeRemittance.create({
       data: { riderId, amount: cents / 100, reference, recordedBy: owner.id },
     });
