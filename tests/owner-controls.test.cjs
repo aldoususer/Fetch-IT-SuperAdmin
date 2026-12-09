@@ -168,6 +168,21 @@ for (const role of ['ADMIN', 'SUPERADMIN']) {
     await reviewPayment(f.db, f.row.id, identity, { status: 'PAID', reason: 'QA retry' });
     assert.equal(f.events.length, 1, 'A no-op retry must not duplicate history');
   });
+  test(role + ' cannot reopen a completed cash payment', async () => {
+    const f = paymentFixture('CASH', 'PAID'), identity = actor(role);
+    f.row.customerPaidAt = new Date();
+    f.row.riderReceivedAt = new Date();
+    const before = { ...f.row };
+    for (const status of ['UNPAID', 'PENDING', 'FAILED']) {
+      await assert.rejects(reviewPayment(f.db, f.row.id, identity, { status, reason: 'QA payment correction' }), { status: 409 });
+    }
+    assert.deepEqual(f.row, before);
+    assert.equal(f.events.length, 0);
+    assert.equal(f.audits.length, 0);
+    await reviewPayment(f.db, f.row.id, identity, { status: 'REFUNDED', reason: 'QA confirmed refund' });
+    assert.equal(f.row.paymentStatus, 'REFUNDED');
+  });
+
   test(role + ' completed demo refund records the real actor role', async () => {
     const f = paymentFixture('DEMO_GCASH', 'PAID'), identity = actor(role);
     await reviewPayment(f.db, f.row.id, identity, { status: 'REFUNDED', reason: 'QA test refund' });
