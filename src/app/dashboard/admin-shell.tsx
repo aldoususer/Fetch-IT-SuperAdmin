@@ -8,7 +8,7 @@ import {LogoutButton} from './logout-button';
 const groups = [
   {label: 'Platform management', links: [
     ['/dashboard', 'Dashboard'],
-    ['/dashboard/incidents', 'Platform incidents'],
+    ['/dashboard/incidents', 'Operational advisories'],
     ['/dashboard/settings', 'Pricing & rules'],
     ['/dashboard/owners', 'Superadmin accounts'],
     ['/dashboard/security', 'Security & sessions'],

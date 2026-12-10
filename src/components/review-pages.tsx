@@ -41,15 +41,17 @@ export async function CasesPage({ searchParams }: { searchParams: Promise<Query>
 export async function SupportPage({ searchParams }: { searchParams: Promise<Query> }) {
   const staff = await requireStaffPage("support"), query = await searchParams, filters = readQueue(query, false);
   const unanswered=query.unanswered==="1";
+  const active = query.status === "ACTIVE";
   const status = (filters.status === "IN_REVIEW" ? "IN_PROGRESS" : filters.status) as SupportStatus;
+  const statusWhere: Prisma.SupportTicketWhereInput = { status: active ? { not: "RESOLVED" } : status };
   const assigned = hasPermission(staff.role,"operations") && typeof query.assigned === "string" ? query.assigned.slice(0,100) : "";
-  const where: Prisma.SupportTicketWhereInput = { AND: [supportScope(staff), ...(unanswered?[awaitingSupportReply()]:[{status}]), ...(assigned?[{assignedAdminId:assigned}]:[]), ...(filters.q ? [{ OR: [{ booking: { refCode: { contains: filters.q, mode: "insensitive" as const } } }, { customer: { name: { contains: filters.q, mode: "insensitive" as const } } }] }] : [])] };
+  const where: Prisma.SupportTicketWhereInput = { AND: [supportScope(staff), ...(unanswered?[awaitingSupportReply()]:[statusWhere]), ...(assigned?[{assignedAdminId:assigned}]:[]), ...(filters.q ? [{ OR: [{ booking: { refCode: { contains: filters.q, mode: "insensitive" as const } } }, { customer: { name: { contains: filters.q, mode: "insensitive" as const } } }] }] : [])] };
   const total = await db.supportTicket.count({ where }), pages = Math.max(1, Math.ceil(total / pageSize)), page = pageNumber(query, pages);
   const tickets = await db.supportTicket.findMany({ where, include: { customer: { select: { name: true } }, booking: { select: { refCode: true } }, assignedAdmin: { select: { name: true } }, messages: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1 } }, orderBy: [{ createdAt: filters.sort === "newest" ? "desc" : "asc" }, { id: "asc" }], take: pageSize, skip: (page - 1) * pageSize });
   return <div><div className="page-heading"><div><h1>Support inbox</h1><p>Review support work and intervene when needed.</p></div></div>
-    <QueueFilters initial={filters} awaitingReply={unanswered} searchLabel="Search requests" placeholder="Booking or customer" />
+    <QueueFilters initial={active ? { ...filters, status: "ACTIVE" } : filters} activeSupportOption awaitingReply={unanswered} searchLabel="Search requests" placeholder="Booking or customer" />
     <div className="ticket-list">{tickets.map(ticket => <Link id={`ticket-${ticket.id}`} key={ticket.id} href={`/dashboard/support/${ticket.id}`} className="card ticket-row"><div><strong>{supportSubject(ticket.message,ticket.category)}</strong><p className="muted small">{ticket.customer.name} · {ticket.booking?.refCode ?? ticket.category.replaceAll("_", " ")}</p>{ticket.messages[0]?.body && ticket.messages[0].body.trim()!==ticket.message.trim()&&<p className="ticket-preview">{ticket.messages[0].body}</p>}{(!ticket.lastAdminReplyAt || ticket.lastCustomerMessageAt > ticket.lastAdminReplyAt) && ticket.status !== "RESOLVED" && <span className="badge badge-amber">Awaiting reply</span>}</div><div className="ticket-meta"><ReviewBadge value={ticket.status} status /><span className="muted small">{ticket.assignedAdmin?.name ?? "Unassigned"}</span><span className="muted small">Opened {ticket.createdAt.toLocaleString("en-PH", { timeZone: "Asia/Manila", month:"short",day:"numeric",hour:"numeric",minute:"2-digit" })} (PH)</span></div></Link>)}</div>
     {!tickets.length && <div className="card empty-state">No requests match these filters.</div>}
-    <Pagination total={total} page={page} pages={pages} filters={{...filters,...(unanswered?{unanswered:"1"}:{}),...(assigned?{assigned}:{})}} path="/dashboard/support" />
+    <Pagination total={total} page={page} pages={pages} filters={{...filters,...(active?{status:"ACTIVE"}:{}),...(unanswered?{unanswered:"1"}:{}),...(assigned?{assigned}:{})}} path="/dashboard/support" />
   </div>;
 }

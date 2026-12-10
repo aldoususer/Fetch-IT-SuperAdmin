@@ -171,3 +171,23 @@ test('Resolved requests must be reopened before a reply-only action',async()=>{
  const f=fixture();assert.equal((await f.request('support',{...supportBody,intent:'reply',status:'RESOLVED',assignedAdminId:'support-a',reply:'New reply'})).status,400);
  assert.equal(f.messages.length,0);
 });
+
+test("Superadmin announcement publishing uses the existing verification gate and writes an audit record", async () => {
+  for (const [fresh, kind, expected] of [[false, "ANNOUNCEMENT", 401], [true, "SAFETY_GUIDE", 400], [true, undefined, 201]]) {
+    const f = fixture({fresh}), resources = [];
+    f.db.staffResource = { async create({data}) { resources.push(data); return {id:"announcement", ...data}; } };
+    const post = load("src/app/api/incidents/announcements/route.ts", f.overrides).POST;
+    const response = await post(new NextRequest(origin + "/api/incidents/announcements", {
+      method:"POST", headers:{origin,"Content-Type":"application/json"},
+      body:JSON.stringify({kind,title:"Dispatch update",body:"Sample staff announcement"}),
+    }));
+    assert.equal(response.status, expected);
+    assert.equal(resources.length, expected === 201 ? 1 : 0);
+    assert.equal(f.audits.length, resources.length);
+    if (expected === 201) {
+      assert.equal(resources[0].kind, "ANNOUNCEMENT");
+      assert.equal(resources[0].audienceRoles.length, 0);
+      assert.equal(f.audits[0].entityId, "announcement");
+    }
+  }
+});
