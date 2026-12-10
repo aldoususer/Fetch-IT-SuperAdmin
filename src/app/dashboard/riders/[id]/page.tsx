@@ -18,7 +18,7 @@ export default async function RiderProfile({params,searchParams}:{params:Promise
   const [active,recent,reviews,completed,cancelled,total,fees]=await Promise.all([
     db.booking.findMany({where:{riderId:id,status:{in:ACTIVE_STATUSES}},orderBy:{createdAt:'desc'},take:50}),
     db.booking.findMany({where:{riderId:id,status:{in:['DELIVERED','CANCELLED']}},orderBy:[{updatedAt:'desc'},{id:'desc'}],take:25}),
-    db.customerReview.findMany({where:{riderId:id},include:{customer:{select:{name:true}},booking:{select:{refCode:true}}},orderBy:{createdAt:'desc'},take:20}),
+    db.customerReview.findMany({where:{riderId:id},include:{customer:{select:{name:true}},booking:{select:{refCode:true,type:true}}},orderBy:{createdAt:'desc'},take:20}),
     db.booking.count({where:{riderId:id,status:'DELIVERED'}}),db.booking.count({where:{riderId:id,status:'CANCELLED'}}),db.booking.count({where:{riderId:id}}),
     readRiderCashActivity(db,id,remittancePage),
   ]);
@@ -30,5 +30,20 @@ export default async function RiderProfile({params,searchParams}:{params:Promise
   <div className="stat-grid" style={{margin:'20px 0'}}>{[['Completed',completed],['Cancelled',cancelled],['Assigned bookings',total],['Customer rating',(rider.riderProfile?.rating ?? 5).toFixed(1)+' / 5']].map(([label,value])=><div className="card" style={{padding:20}} key={label}><p className="muted small">{label}</p><strong style={{fontSize:26}}>{value}</strong></div>)}</div>
   <RiderFeeLedger id={id} name={rider.name} fees={fees} page={remittancePage} test={test}/>
   <div className="detail-grid"><section><h2>Current assignments</h2><p className="muted small">Up to 50 active bookings.</p>{active.length?jobs(active):<div className="card empty-state">No active assignments.</div>}</section><section><h2>Recent booking history</h2><p className="muted small">Latest 25 completed or cancelled bookings.</p>{recent.length?jobs(recent):<div className="card empty-state">No finished bookings yet.</div>}</section></div>
-  <section style={{marginTop:24}}><h2>Customer reviews</h2><p className="muted small">Latest 20 reviews.</p><div className="ticket-list">{reviews.map(r=><article className="card conversation" key={r.id}><div className="booking-card-header"><strong>★ {r.rating}/5 · {r.customer.name}</strong><Link className="muted small" href={`/dashboard/bookings/${r.bookingId}`}>{r.booking.refCode} →</Link></div>{r.comment&&<p style={{whiteSpace:'pre-wrap'}}>{r.comment}</p>}<time className="muted small">{stamp(r.createdAt)}</time></article>)}</div>{!reviews.length&&<div className="card empty-state">No reviews yet.</div>}</section></div>;
+  <section style={{marginTop:24}}>
+    <h2>Customer reviews</h2>
+    <p className="muted small">Latest 20 reviews.</p>
+    <div className="ticket-list">{reviews.map(r => <article className="card conversation" key={r.id}>
+      <div className="booking-card-header">
+        <strong>★ {r.rating}/5 · {r.customer.name}</strong>
+        <Link className="muted small" href={`/dashboard/bookings/${r.bookingId}`}>{r.booking.refCode} →</Link>
+      </div>
+      {r.comment && <p style={{whiteSpace:'pre-wrap'}}>{r.comment}</p>}
+      <div className="booking-card-header">
+        <span className={`badge ${r.booking.type === 'RIDE' ? 'badge-green' : 'badge-amber'}`}>{r.booking.type === 'RIDE' ? 'Passenger ride' : 'Delivery'}</span>
+        <time className="muted small" dateTime={r.createdAt.toISOString()}>{stamp(r.createdAt)}</time>
+      </div>
+    </article>)}</div>
+    {!reviews.length && <div className="card empty-state">No reviews yet.</div>}
+  </section></div>;
 }
