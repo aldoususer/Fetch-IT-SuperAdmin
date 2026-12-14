@@ -1,3 +1,4 @@
+import { onlineFunding } from "@/lib/online-funding";
 import { dispatchSelect, freshPresenceWhere } from '@/lib/matching-policy';
 import { requireAdminPage } from "@/lib/admin-access";
 import { BookingControls } from "./booking-controls";
@@ -101,7 +102,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
             <Row label="After voucher" value={`₱${booking.totalFare.minus(booking.rewardDiscount).toFixed(2)}`} />
           </>}
           <Row label="Payment method" value={PAYMENT_METHOD_LABEL[booking.paymentMethod]} />
-          {demo && <><p className="muted small">Test payments and payouts — no money transferred.</p><Row label="Commission rate" value={`${(booking.demoCommissionBps ?? 0) / 100}%`} /><Row label="Commission" value={booking.demoCommission === null ? "After completion" : `₱${booking.demoCommission.toFixed(2)}`} /><Row label="Rider earnings" value={booking.demoRiderEarnings === null ? "After completion" : `₱${booking.demoRiderEarnings.toFixed(2)}`} /><Row label="Payout" value={booking.demoPayoutAt?.toLocaleString("en-PH", { timeZone: "Asia/Manila" }) ?? "Not recorded"} /><Row label="Payout reference" value={booking.demoPayoutReference ?? "—"} /></>}
+          {demo && <><p className="muted small">Test payments and payouts — no money transferred.</p><Row label="Commission rate" value={`${(booking.demoCommissionBps ?? 0) / 100}%`} /><Row label="Commission" value={booking.demoCommission === null ? "After completion" : `₱${booking.demoCommission.toFixed(2)}`} /><Row label="Rider earnings" value={booking.demoRiderEarnings === null ? "After completion" : `₱${booking.demoRiderEarnings.toFixed(2)}`} />{booking.demoRiderEarnings && booking.rewardDiscount.gt(0) && <Row label="Funding" value={`Online ₱${(onlineFunding(booking.demoRiderEarnings, booking.rewardDiscount).onlineCents / 100).toFixed(2)} · Reward credits ₱${(onlineFunding(booking.demoRiderEarnings, booking.rewardDiscount).rewardCents / 100).toFixed(2)}`} />}<Row label="Payout" value={booking.demoPayoutAt?.toLocaleString("en-PH", { timeZone: "Asia/Manila" }) ?? "Not recorded"} /><Row label="Payout reference" value={booking.demoPayoutReference ?? "—"} /></>}
           <Row label="Payment status" value={PAYMENT_STATUS_LABEL[booking.paymentStatus]} />
           <Row label="Customer confirmation" value={booking.customerPaidAt ? `₱${booking.customerPaidAmount?.toFixed(2)} · ${booking.customerPaidAt.toLocaleString("en-PH", { timeZone: "Asia/Manila" })}` : "Not yet confirmed"} />
           <Row label="Rider confirmation" value={booking.riderReceivedAt ? `₱${booking.riderReceivedAmount?.toFixed(2)} · ${booking.riderReceivedAt.toLocaleString("en-PH", { timeZone: "Asia/Manila" })}` : "Not yet confirmed"} />
