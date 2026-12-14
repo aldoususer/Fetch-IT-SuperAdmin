@@ -96,6 +96,10 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           <Row label="Base fare" value={`₱${booking.baseFare.toFixed(2)}`} />
           <Row label="Surge" value={`×${booking.surgeMultiplier.toFixed(1)}`} />
           <Row label="Total" value={`₱${booking.totalFare.toFixed(2)} ${booking.currency}`} />
+          {booking.rewardDiscount.gt(0) && <>
+            <Row label={booking.status === "CANCELLED" || booking.paymentStatus === "REFUNDED" ? "Voucher returned" : "Fetch-It voucher"} value={`−₱${booking.rewardDiscount.toFixed(2)}`} />
+            <Row label="After voucher" value={`₱${booking.totalFare.minus(booking.rewardDiscount).toFixed(2)}`} />
+          </>}
           <Row label="Payment method" value={PAYMENT_METHOD_LABEL[booking.paymentMethod]} />
           {demo && <><p className="muted small">Test payments and payouts — no money transferred.</p><Row label="Commission rate" value={`${(booking.demoCommissionBps ?? 0) / 100}%`} /><Row label="Commission" value={booking.demoCommission === null ? "After completion" : `₱${booking.demoCommission.toFixed(2)}`} /><Row label="Rider earnings" value={booking.demoRiderEarnings === null ? "After completion" : `₱${booking.demoRiderEarnings.toFixed(2)}`} /><Row label="Payout" value={booking.demoPayoutAt?.toLocaleString("en-PH", { timeZone: "Asia/Manila" }) ?? "Not recorded"} /><Row label="Payout reference" value={booking.demoPayoutReference ?? "—"} /></>}
           <Row label="Payment status" value={PAYMENT_STATUS_LABEL[booking.paymentStatus]} />
