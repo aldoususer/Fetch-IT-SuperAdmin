@@ -99,6 +99,8 @@ export async function recordDemoPayout(db: PrismaClient, id: string, actor: Acto
       if (booking.demoPayoutReference === reference) return booking;
       throw new PaymentError("A payout is already recorded.", 409);
     }
+    if (booking.rewardDiscount.gt(0)) throw new PaymentError("Use Rider payments in Admin to pay the online earnings and reward credit separately.", 409);
+    if (booking.demoPayoutReference) throw new PaymentError("A payout is in progress for this booking.", 409);
     const updated = await tx.booking.update({ where: { id }, data: { demoPayoutAt: new Date(), demoPayoutReference: reference } });
     await tx.paymentEvent.create({ data: { bookingId: id, actorId: actor.uid, actorName: actor.name, actorRole: actor.role, action: "DEMO_PAYOUT_RECORDED", amount: booking.demoRiderEarnings, fromStatus: "PAID", toStatus: "PAID", reason, reference } });
     await tx.adminAudit.create({ data: { actorId: actor.uid, actorName: actor.name, action: "DEMO_PAYOUT_RECORDED", entityType: "BOOKING", entityId: id, details: { riderId: booking.riderId, amount: booking.demoRiderEarnings.toString(), reference, reason, simulated: true } } });
